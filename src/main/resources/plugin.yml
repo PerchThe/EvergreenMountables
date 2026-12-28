@@ -1,0 +1,14 @@
+name: EvergreenMountables
+version: '1.1.3'
+main: evergreen.Mountables.EvergreenMountables
+api-version: '1.21'
+author: Dypel
+description: Allows players to mount and control mobs.
+softdepend:
+  - GriefPrevention
+  - WorldGuard
+
+permissions:
+  evergreen.mobriding.*:
+    description: Allows riding all mobs.
+    default: op
