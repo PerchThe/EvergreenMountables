@@ -20,6 +20,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Llama;
 import org.bukkit.entity.Marker;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -104,6 +105,10 @@ public final class EvergreenMountables extends JavaPlugin implements Listener {
         LivingEntity mount = (LivingEntity) clicked;
 
         if (!player.getInventory().getItemInMainHand().isEmpty()) {
+            return;
+        }
+        // Let players shift-right-click a tamed Llama to open its inventory/carpet UI
+        if (clicked instanceof Llama && player.isSneaking()) {
             return;
         }
         if (!this.canRide(player, clicked)) {
@@ -248,11 +253,13 @@ public final class EvergreenMountables extends JavaPlugin implements Listener {
         if (!(clicked instanceof LivingEntity)) {
             return false;
         }
-        // Let vanilla handle vanilla rideable mounts (taming, saddles, harnesses, etc.)
-        if (clicked instanceof AbstractHorse
+        // Let vanilla handle vanilla rideable mounts (taming, saddles, harnesses, etc.),
+        // except Llamas (which cannot be steered in vanilla and are explicitly supported via evergreen.mobriding.llama)
+        if (!(clicked instanceof Llama)
+                && (clicked instanceof AbstractHorse
                 || clicked instanceof Steerable
                 || clicked instanceof HappyGhast
-                || clicked instanceof Vehicle) {
+                || clicked instanceof Vehicle)) {
             return false;
         }
         // Never allow mounting another player's tamed pet
@@ -305,9 +312,20 @@ public final class EvergreenMountables extends JavaPlugin implements Listener {
     }
 
     private boolean canRide(Player player, Entity mount) {
+        if (player.hasPermission("evergreen.mobriding.*")) {
+            return true;
+        }
         String mobName = mount.getType().name().toLowerCase(Locale.ROOT);
-        String entityPermission = "evergreen.mobriding." + mobName;
-        return player.hasPermission(entityPermission) || player.hasPermission("evergreen.mobriding.*");
+        if (player.hasPermission("evergreen.mobriding." + mobName)) {
+            return true;
+        }
+        if (mount.getType() == EntityType.MOOSHROOM && player.hasPermission("evergreen.mobriding.mushroom_cow")) {
+            return true;
+        }
+        if (mount.getType() == EntityType.TRADER_LLAMA && player.hasPermission("evergreen.mobriding.llama")) {
+            return true;
+        }
+        return false;
     }
 
     private void dismountAndEndRide(UUID playerId) {

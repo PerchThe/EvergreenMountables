@@ -120,24 +120,36 @@ final class ClaimProtectionHook {
 
             Class<?> flagsClass = Class.forName("com.sk89q.worldguard.protection.flags.Flags");
             Class<?> stateFlagClass = Class.forName("com.sk89q.worldguard.protection.flags.StateFlag");
+            Class<?> stateEnumClass = Class.forName("com.sk89q.worldguard.protection.flags.StateFlag$State");
+            Object denyState = Enum.valueOf(stateEnumClass.asSubclass(Enum.class), "DENY");
             Object rideFlag = flagsClass.getField("RIDE").get(null);
             Object interactFlag = flagsClass.getField("INTERACT").get(null);
 
             Class<?> weLocClass = Class.forName("com.sk89q.worldedit.util.Location");
             Class<?> regionAssociableClass = Class.forName("com.sk89q.worldguard.protection.association.RegionAssociable");
             Class<?> stateFlagArrayClass = Array.newInstance(stateFlagClass, 0).getClass();
-            Method testState = query.getClass().getMethod("testState", weLocClass, regionAssociableClass, stateFlagArrayClass);
+            Method queryState = query.getClass().getMethod("queryState", weLocClass, regionAssociableClass, stateFlagArrayClass);
+            Method testBuild = query.getClass().getMethod("testBuild", weLocClass, regionAssociableClass, stateFlagArrayClass);
 
+            // Block if either RIDE or INTERACT is explicitly set to DENY
             Object rideArr = Array.newInstance(stateFlagClass, 1);
             Array.set(rideArr, 0, rideFlag);
-            boolean rideAllowed = (Boolean) testState.invoke(query, adaptedLoc, localPlayer, rideArr);
-            if (!rideAllowed) {
+            if (denyState.equals(queryState.invoke(query, adaptedLoc, localPlayer, rideArr))) {
                 return false;
             }
 
             Object interactArr = Array.newInstance(stateFlagClass, 1);
             Array.set(interactArr, 0, interactFlag);
-            return (Boolean) testState.invoke(query, adaptedLoc, localPlayer, interactArr);
+            if (denyState.equals(queryState.invoke(query, adaptedLoc, localPlayer, interactArr))) {
+                return false;
+            }
+
+            // Use testBuild so unset flags outside WorldGuard regions (wilderness / GP claims) are allowed,
+            // while protected WorldGuard regions (e.g. Spawn) remain blocked unless RIDE or INTERACT is ALLOW.
+            Object bothArr = Array.newInstance(stateFlagClass, 2);
+            Array.set(bothArr, 0, rideFlag);
+            Array.set(bothArr, 1, interactFlag);
+            return Boolean.TRUE.equals(testBuild.invoke(query, adaptedLoc, localPlayer, bothArr));
         } catch (Throwable ignored) {
             return true;
         }
