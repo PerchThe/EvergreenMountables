@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Input;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.ArmorStand;
@@ -105,6 +106,10 @@ public final class EvergreenMountables extends JavaPlugin implements Listener {
         LivingEntity mount = (LivingEntity) clicked;
 
         if (!player.getInventory().getItemInMainHand().isEmpty()) {
+            return;
+        }
+        // Let vanilla handle unleashing leashed mobs and leashing with an offhand lead
+        if (mount.isLeashed() || player.getInventory().getItemInOffHand().getType() == Material.LEAD) {
             return;
         }
         // Let players shift-right-click a tamed Llama to open its inventory/carpet UI
